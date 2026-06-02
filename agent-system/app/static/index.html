@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智学导师</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="loginPage">
+    <div class="login-box">
+        <div class="login-logo"><i class="fas fa-robot"></i></div>
+        <h2>智学导师</h2>
+        <p class="login-sub">个性化学习多智能体系统</p>
+        <div class="login-tabs">
+            <button class="tab-btn active" onclick="switchLoginTab('login')">登录</button>
+            <button class="tab-btn" onclick="switchLoginTab('register')">注册</button>
+        </div>
+        <div id="loginForm">
+            <input type="text" id="loginUsername" placeholder="用户名" />
+            <input type="password" id="loginPassword" placeholder="密码" />
+            <button class="btn-primary" onclick="doLogin()">登录</button>
+            <div class="err-msg" id="loginError"></div>
+        </div>
+        <div id="registerForm" style="display:none">
+            <input type="text" id="regUsername" placeholder="用户名（至少2个字符）" />
+            <input type="password" id="regPassword" placeholder="密码（至少6个字符）" />
+            <select id="regRole">
+                <option value="student">学生</option>
+                <option value="teacher">教师</option>
+            </select>
+            <button class="btn-primary" onclick="doRegister()">注册</button>
+            <div class="err-msg" id="registerError"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 主界面 ==================== -->
+<div id="mainApp" style="display:none">
+
+    <!-- ====== 聊天视图（主页） ====== -->
+    <div id="chatView" class="view active">
+        <!-- 顶栏 -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <i class="fas fa-robot"></i>
+                <span class="topbar-title">智学导师</span>
+            </div>
+            <div class="topbar-right">
+                <span class="topbar-user" id="topbarUser"></span>
+                <button class="btn-text" onclick="doLogout()">退出</button>
+            </div>
+        </header>
+
+        <!-- 功能导航栏 -->
+        <nav class="func-nav" id="funcNav">
+            <button class="func-nav-btn" data-page="profile" onclick="openPage('profile')">
+                <i class="fas fa-user"></i><span>画像</span>
+            </button>
+            <button class="func-nav-btn" data-page="resources" onclick="openPage('resources')">
+                <i class="fas fa-book"></i><span>资源</span>
+            </button>
+            <button class="func-nav-btn" data-page="path" onclick="openPage('path')">
+                <i class="fas fa-route"></i><span>路径</span>
+            </button>
+            <button class="func-nav-btn" data-page="quiz" onclick="openPage('quiz')">
+                <i class="fas fa-pencil-alt"></i><span>测验</span>
+            </button>
+            <button class="func-nav-btn" data-page="records" onclick="openPage('records')">
+                <i class="fas fa-chart-line"></i><span>记录</span>
+            </button>
+            <button class="func-nav-btn admin-only" data-page="admin" onclick="openPage('admin')" style="display:none">
+                <i class="fas fa-tachometer-alt"></i><span>管理</span>
+            </button>
+        </nav>
+
+        <!-- 对话区 -->
+        <div class="chat-main">
+            <div class="messages" id="chatMessages">
+                <div class="msg msg-ai">
+                    <div class="msg-avatar"><i class="fas fa-robot"></i></div>
+                    <div class="msg-content">
+                        <div class="msg-sender">智学导师</div>
+                        <div class="msg-text">
+                            <p>你好！我是你的智能学习助手。</p>
+                            <p>你可以直接输入问题，或点击上方功能栏使用具体模块：</p>
+                            <ul>
+                                <li><strong>画像</strong> — 构建你的学习画像</li>
+                                <li><strong>资源</strong> — 生成和查看学习资源</li>
+                                <li><strong>路径</strong> — 规划学习路径</li>
+                                <li><strong>测验</strong> — 在线自测</li>
+                                <li><strong>记录</strong> — 查看学习统计</li>
+                            </ul>
+                            <p>试试输入："帮我制定软件工程的学习计划"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 输入区 -->
+        <div class="chat-footer">
+            <div class="suggestions" id="suggestionChips">
+                <span onclick="quickSend('帮我制定软件工程学习计划')">📚 学习计划</span>
+                <span onclick="quickSend('生成一份软件工程思维导图')">🧠 思维导图</span>
+                <span onclick="quickSend('什么是面向对象设计')">❓ 概念讲解</span>
+                <span onclick="quickSend('来一份软件工程测验')">📝 在线测验</span>
+            </div>
+            <div class="input-row">
+                <textarea id="chatInput" rows="1" placeholder="输入你的问题..." onkeydown="handleKeyDown(event)"></textarea>
+                <button class="btn-send" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 功能页模板 ====== -->
+    <!-- 画像页 -->
+    <div id="page-profile" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-user"></i> 学习画像</span>
+            <span></span>
+        </header>
+        <div class="page-body">
+            <div id="profileOverview"><div class="loading">加载中...</div></div>
+            <div class="profile-chat-card">
+                <div class="profile-chat-box" id="profileChatBox">
+                    <div class="chat-placeholder">描述你的情况，AI会自动更新画像。例如："我是计算机专业大二学生"</div>
+                </div>
+                <div class="profile-chat-input">
+                    <input type="text" id="profileChatInput" placeholder="告诉我你的情况..." onkeydown="if(event.key==='Enter')profileChat()" />
+                    <button class="btn-sm" onclick="profileChat()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 资源页 -->
+    <div id="page-resources" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-book"></i> 学习资源</span>
+            <button class="btn-sm" onclick="showGenerateModal()">+ 生成</button>
+        </header>
+        <div class="page-body">
+            <div class="filter-bar">
+                <select id="resourceTypeFilter" onchange="loadResources()">
+                    <option value="">全部类型</option>
+                    <option value="document">讲解文档</option>
+                    <option value="mindmap">思维导图</option>
+                    <option value="exercise">练习题</option>
+                    <option value="video_script">视频脚本</option>
+                    <option value="code">代码案例</option>
+                    <option value="reading">拓展阅读</option>
+                </select>
+            </div>
+            <div id="resourceList"></div>
+        </div>
+    </div>
+
+    <!-- 路径页 -->
+    <div id="page-path" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-route"></i> 学习路径</span>
+            <button class="btn-sm" onclick="showCreatePathModal()">+ 新建</button>
+        </header>
+        <div class="page-body">
+            <div id="pathList"></div>
+        </div>
+    </div>
+
+    <!-- 测验页 -->
+    <div id="page-quiz" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-pencil-alt"></i> 在线测验</span>
+            <span></span>
+        </header>
+        <div class="page-body">
+            <div id="quizArea">
+                <div class="quiz-setup">
+                    <div class="quiz-setup-body">
+                        <i class="fas fa-file-alt quiz-icon"></i>
+                        <h5>智能生成测验</h5>
+                        <p class="text-muted">AI会根据知识库和你的画像自动生成个性化测验</p>
+                        <div class="quiz-form">
+                            <div class="form-field">
+                                <label>科目</label>
+                                <input type="text" id="quizSubject" value="软件工程" />
+                            </div>
+                            <div class="form-field">
+                                <label>难度</label>
+                                <select id="quizDifficulty">
+                                    <option value="easy">简单</option>
+                                    <option value="medium" selected>中等</option>
+                                    <option value="hard">困难</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>题数</label>
+                                <input type="number" id="quizCount" value="5" min="3" max="20" />
+                            </div>
+                        </div>
+                        <button class="btn-primary" onclick="startQuiz()">开始测验</button>
+                    </div>
+                </div>
+                <div id="quizContent" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 记录页 -->
+    <div id="page-records" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-chart-line"></i> 学习记录</span>
+            <span></span>
+        </header>
+        <div class="page-body">
+            <div class="stats-row">
+                <div class="stat-card"><div class="stat-val" id="statTotalRecords">-</div><div class="stat-lbl">总学习次数</div></div>
+                <div class="stat-card"><div class="stat-val" id="statTodayRecords">-</div><div class="stat-lbl">今日学习</div></div>
+                <div class="stat-card"><div class="stat-val" id="statResources">-</div><div class="stat-lbl">生成资源</div></div>
+                <div class="stat-card"><div class="stat-val" id="statAvgScore">-</div><div class="stat-lbl">平均得分</div></div>
+            </div>
+            <div id="recordsList"></div>
+        </div>
+    </div>
+
+    <!-- 管理页 -->
+    <div id="page-admin" class="view page-view">
+        <header class="page-topbar">
+            <button class="btn-back" onclick="backToChat()"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="page-title"><i class="fas fa-tachometer-alt"></i> 管理大屏</span>
+            <span></span>
+        </header>
+        <div class="page-body" id="adminDashboard">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 弹窗：生成资源 ====== -->
+<div id="generateModal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span>AI生成学习资源</span>
+            <button class="btn-close" onclick="closeModal('generateModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label>资源类型</label>
+                <select id="genResourceType">
+                    <option value="document">专业课程讲解文档</option>
+                    <option value="mindmap">知识点思维导图</option>
+                    <option value="exercise">练习题目</option>
+                    <option value="video_script">教学视频脚本</option>
+                    <option value="code">代码实操案例</option>
+                    <option value="reading">拓展阅读材料</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label>主题/知识点</label>
+                <input type="text" id="genTopic" placeholder="例如：面向对象设计原则" />
+            </div>
+            <div class="form-field">
+                <label>难度</label>
+                <select id="genDifficulty">
+                    <option value="1">⭐ 入门</option>
+                    <option value="2" selected>⭐⭐ 基础</option>
+                    <option value="3">⭐⭐⭐ 进阶</option>
+                    <option value="4">⭐⭐⭐⭐ 高级</option>
+                    <option value="5">⭐⭐⭐⭐⭐ 专家</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-text" onclick="closeModal('generateModal')">取消</button>
+            <button class="btn-primary" onclick="generateResource()">生成</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 弹窗：新建路径 ====== -->
+<div id="createPathModal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span>新建学习路径</span>
+            <button class="btn-close" onclick="closeModal('createPathModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label>学习主题</label>
+                <input type="text" id="pathSubject" placeholder="例如：软件工程" />
+            </div>
+            <div class="form-field">
+                <label>预计总学时</label>
+                <input type="number" id="pathHours" value="40" min="10" max="200" />
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-text" onclick="closeModal('createPathModal')">取消</button>
+            <button class="btn-primary" onclick="createPath()">AI规划路径</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 弹窗：资源详情 ====== -->
+<div id="resourceModal" class="modal-overlay" style="display:none">
+    <div class="modal-box modal-wide">
+        <div class="modal-header">
+            <span id="resourceModalTitle">资源详情</span>
+            <button class="btn-close" onclick="closeModal('resourceModal')">&times;</button>
+        </div>
+        <div class="modal-body markdown-body" id="resourceModalContent">
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Virtual environments
+venv/
+venv2/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment files
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# Database / runtime
+instance/
+*.db
+uploads/
+vector_db/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude
+.claude/
