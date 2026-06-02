@@ -26,5 +26,8 @@ vector_db/
 .DS_Store
 Thumbs.db
 
+# Generated output
+gen_response.json
+
 # Claude
 .claude/
